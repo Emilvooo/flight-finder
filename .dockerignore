@@ -1,0 +1,10 @@
+.git
+.gitignore
+.dockerignore
+.impeccable
+.DS_Store
+*.md
+__pycache__
+build
+design
+tests

@@ -19,12 +19,26 @@
 <meta property="og:image:alt" content="Kaart met routes van Groningen, Amsterdam, Eindhoven, Düsseldorf en Münster naar Barcelona. De goedkoopste, vanaf Eindhoven, kost 89 euro.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E4C92'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='4' fill='none' stroke='white' stroke-width='1.5'/%3E%3Cpath transform='translate(4 4)' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/air-datepicker@3.6.0/air-datepicker.css" integrity="sha384-9XWomYbHrN6hOYnZMlenoPJDFmpxVgxERqu0DkDsexo2ffA7HkdoI8ROYCWMFkOz" crossorigin="anonymous">
-<script src="https://cdn.jsdelivr.net/npm/air-datepicker@3.6.0/air-datepicker.js" integrity="sha384-NPBiBhnpeWwcn7ve8/Uqp2u57dxXh3QdvTfHqkBgLk238FpkrjF7S7iCdBCU07dc" crossorigin="anonymous"></script>
+<link rel="preload" href="/static/v1/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/v1/air-datepicker-3.6.0.css">
 <style>
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url('/static/v1/archivo-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url('/static/v1/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 [hidden] { display: none !important; }
@@ -971,7 +985,7 @@ select.control {
 }
 .progress-text { font-size: 0.9375rem; font-weight: 650; color: var(--ink-2); white-space: nowrap; }
 
-.btn-stop {
+.btn-stop, .btn-share {
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--rule);
@@ -982,7 +996,9 @@ select.control {
   font-weight: 650;
   transition: border-color 0.15s, color 0.15s;
 }
-.btn-stop:hover { border-color: var(--ink-3); color: var(--ink); }
+.btn-stop:hover, .btn-share:hover { border-color: var(--ink-3); color: var(--ink); }
+.btn-share { display: inline-flex; align-items: center; gap: 8px; }
+.board .panel-head { align-items: center; }
 
 .stale {
   display: flex;
@@ -1149,6 +1165,21 @@ tbody .m-city { color: var(--ink-3); }
   transform: scaleX(var(--p));
   transform-origin: left;
 }
+
+/* Prices per date: the same table with tighter cells, so a week of columns fits. */
+.dates { margin-top: 28px; }
+.dates-title {
+  margin-bottom: 10px;
+  font-stretch: 72%;
+  font-weight: 850;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+.matrix--dates thead th { padding: 10px 12px; }
+.matrix--dates tbody th { min-width: 0; padding: 8px 14px; white-space: nowrap; }
+.matrix--dates td { height: 1px; }
+.matrix--dates .m-cell { min-width: 5rem; height: 100%; min-height: 50px; padding: 8px 12px; font-size: 1.0625rem; }
+.matrix--dates .m-cell[data-state="none"] { font-size: 0.875rem; }
 
 .matrix-note {
   margin-top: 10px;
@@ -1439,8 +1470,12 @@ tbody .m-city { color: var(--ink-3); }
   .flex-row .seg span { padding-inline: 4px; }
   .btn-go { font-size: 1.5rem; padding: 16px 18px; }
   .sign-input--home { padding-block: 12px; }
-  .post-add-open, .tag-go, .tag-x, .btn-stop, .btn-again, .chip, .sign-link { min-height: 44px; }
+  .post-add-open, .tag-go, .tag-x, .btn-stop, .btn-share, .btn-again, .chip, .sign-link { min-height: 44px; }
   .post-add-cancel { width: 44px; }
+  /* Narrow enough to cut the fourth day in half, which shows that the table scrolls. */
+  .matrix--dates .m-cell { min-width: 4.4rem; padding-inline: 8px; }
+  .matrix--dates thead th { padding-inline: 8px; }
+  .matrix--dates thead th:first-child { padding-inline: 14px; }
   .progress { flex-wrap: wrap; gap: 8px 14px; }
   .progress-track { flex-basis: 100%; }
   .progress-text { flex: 1; }
@@ -1477,6 +1512,7 @@ tbody .m-city { color: var(--ink-3); }
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
 </svg>
 
@@ -1731,6 +1767,7 @@ tbody .m-city { color: var(--ink-3); }
     <section class="board" id="board" aria-labelledby="board-title">
       <div class="panel-head">
         <h2 class="panel-title" id="board-title">Prijzentabel</h2>
+        <button type="button" class="btn-share" id="share-btn" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"/></svg><span id="share-label" aria-live="polite">Deel deze zoekopdracht</span></button>
       </div>
       <p class="status" id="status"></p>
       <div class="alert" id="alert" role="alert" hidden></div>
@@ -1747,6 +1784,12 @@ tbody .m-city { color: var(--ink-3); }
         <table class="matrix" id="matrix"></table>
       </div>
       <p class="matrix-note" id="matrix-note" hidden><span class="swatch" aria-hidden="true"></span> Goedkoopste route. Klik op een prijs om alleen die route hieronder te zien.</p>
+      <div class="dates" id="dates" hidden>
+        <h3 class="dates-title" id="dates-title">Prijs per datum</h3>
+        <div class="matrix-wrap">
+          <table class="matrix matrix--dates" id="date-matrix" aria-labelledby="dates-title"></table>
+        </div>
+      </div>
     </section>
 
     <section class="results" id="results" aria-labelledby="results-title" hidden>
@@ -1772,6 +1815,7 @@ tbody .m-city { color: var(--ink-3); }
   <p class="vh" id="announcer" aria-live="polite"></p>
 </main>
 
+<script src="/static/v1/air-datepicker-3.6.0.js"></script>
 <script>
 const HOME_DEFAULT = '7991AW';
 const HOME_KEY = 'flight-finder-home';
@@ -1823,6 +1867,10 @@ const el = {
   homePlace: $('#home-place'),
   matrix: $('#matrix'),
   matrixNote: $('#matrix-note'),
+  dates: $('#dates'),
+  dateMatrix: $('#date-matrix'),
+  shareBtn: $('#share-btn'),
+  shareLabel: $('#share-label'),
   results: $('#results'),
   resultsCount: $('#results-count'),
   resultList: $('#result-list'),
@@ -2499,6 +2547,12 @@ function flexDates(iso, f, earliest) {
   return days;
 }
 
+function dateAxis(body) {
+  const deps = body.flex_depart ? flexDates(body.depart, body.flex_depart, isoToday()) : [body.depart];
+  const rets = body.return_date ? flexDates(body.return_date, body.flex_return, deps[0] || body.depart) : [];
+  return { deps, rets };
+}
+
 // Mirrors generate_date_shifts: every departure date pairs with every return date on or after it.
 function datePlan() {
   const dep = el.depart.value;
@@ -2643,8 +2697,7 @@ function requestBody() {
   };
 }
 
-async function startSearch() {
-  const body = requestBody();
+async function startSearch({ body = requestBody(), retried = false } = {}) {
   closeStream();
 
   search = {
@@ -2659,6 +2712,8 @@ async function startSearch() {
     ]),
     shifts: body.combi ? datePlan().deps : datePlan().pairs,
     cells: new Map(),
+    dates: new Map(),
+    dateAxis: dateAxis(body),
     flights: [],
     combos: [],
     seen: new Set(),
@@ -2673,6 +2728,8 @@ async function startSearch() {
     error: null,
     currency: null,
     query: { adults: body.adults, seat: body.seat, max_stops: body.max_stops },
+    body,
+    retried,
   };
   view = { sort: 'price', filter: null, limit: LIST_STEP };
   setRadio('sort', 'price');
@@ -2680,8 +2737,9 @@ async function startSearch() {
   setBusy(true);
   renderAll();
   announce('Zoeken gestart.');
+  history.replaceState(null, '', `?${shareQuery(body)}`);
 
-  if (window.matchMedia('(max-width: 1080px)').matches) {
+  if (!retried && window.matchMedia('(max-width: 1080px)').matches) {
     el.board.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
   }
 
@@ -2749,6 +2807,11 @@ function subscribe(taskId) {
   });
   eventSource.addEventListener('error', e => {
     if (!eventSource) return;
+    // A phone drops the stream when it sleeps or switches apps. Starting again is quick: the server keeps found routes.
+    if (!e.data && !search.retried) {
+      startSearch({ body: search.body, retried: true });
+      return;
+    }
     let msg = 'De verbinding met de server is verbroken. Start de zoekopdracht opnieuw.';
     if (e.data) {
       try { msg = JSON.parse(e.data).error || msg; } catch {}
@@ -2773,6 +2836,15 @@ function bump(o, d, price) {
   }
 }
 
+function bumpDates(key, price) {
+  if (price != null && price < (search.dates.get(key) ?? Infinity)) search.dates.set(key, price);
+}
+
+const dateKey = (dep, ret) => `${dep}>${ret || ''}`;
+const itemDates = it => search.mode === 'combi'
+  ? dateKey(it.outbound?.depart_date, it.return?.depart_date)
+  : dateKey(it.depart_date, it.return_date);
+
 const flightKey = f => `${f.origin}|${f.dest_out}|${f.departure}|${f.arrival}|${f.name}|${f.return_date}|${f.price}`;
 const comboKey = c => `${c.origin}|${c.dest_out}|${c.dest_return}|${c.return_to}|${c.outbound?.departure}|${c.return?.departure}|${c.total_price}`;
 const itemKey = it => search.mode === 'combi' ? comboKey(it) : flightKey(it);
@@ -2787,6 +2859,7 @@ function onProgress(d) {
   const m = /(?:(Heen|Terug):\s*)?([A-Z0-9]{3})\s*→\s*([A-Z0-9]{3})/.exec(d.current_route || '');
   if (m && m[1] !== 'Terug') cell(cellKey(m[2], m[3])).count++;
   for (const [key, price] of Object.entries(d.cell_best || {})) bump(...key.split('>'), price);
+  for (const [key, price] of Object.entries(d.date_best || {})) bumpDates(key, price);
 
   for (const f of d.new_flights || []) {
     const key = flightKey(f);
@@ -2794,6 +2867,7 @@ function onProgress(d) {
     search.seen.add(key);
     search.flights.push(f);
     bump(f.origin, f.dest_out, f.price);
+    bumpDates(itemDates(f), f.price);
   }
   if (d.new_combos?.length) {
     search.combos = d.new_combos;
@@ -2810,6 +2884,7 @@ function onComplete(d) {
   if (d.mode === 'combi') {
     search.combos = d.results || [];
     for (const c of search.combos) bump(c.origin, c.dest_out, c.total_price);
+    for (const [key, price] of Object.entries(d.date_best || {})) bumpDates(key, price);
   } else {
     // The live events already delivered every flight; the final list is a capped subset, so merge instead of replace.
     for (const f of d.results || []) {
@@ -2819,6 +2894,7 @@ function onComplete(d) {
         search.flights.push(f);
       }
       bump(f.origin, f.dest_out, f.price);
+      bumpDates(itemDates(f), f.price);
     }
   }
   const top = listItems();
@@ -2853,7 +2929,7 @@ function queueRender() {
   });
 }
 
-for (const node of [el.matrix, el.resultList]) node.addEventListener('pointerdown', () => { renderHeld = true; });
+for (const node of [el.matrix, el.dateMatrix, el.resultList]) node.addEventListener('pointerdown', () => { renderHeld = true; });
 const releaseRender = () => {
   if (!renderHeld) return;
   // After the click has been handled.
@@ -2870,6 +2946,7 @@ document.addEventListener('pointercancel', releaseRender);
 
 function renderAll() {
   renderBoard();
+  renderDates();
   renderResults();
   renderStale();
 }
@@ -2921,6 +2998,7 @@ function renderBoard() {
     el.status.textContent = '';
   }
 
+  el.shareBtn.hidden = !search;
   el.progress.hidden = !search || search.done;
   if (search && !search.done) {
     const pct = search.total ? Math.min(100, (search.searched / search.total) * 100) : 0;
@@ -2948,7 +3026,7 @@ function renderBoard() {
       const state = c.best != null ? (c.best === best ? 'best' : 'found') : finished ? 'none' : search.done ? 'idle' : c.count ? 'busy' : 'wait';
       const label = c.best != null ? money(c.best) : finished ? 'geen' : search.done ? '—' : '···';
       const desc = c.best != null ? `vanaf ${money(c.best)}` : finished ? 'geen vluchten' : search.done ? 'niet gezocht' : 'wordt gezocht';
-      const pressed = view.filter?.o === o.code && view.filter?.d === d.code;
+      const pressed = isFilter('route', key);
       const fresh = c.fresh && !reduceMotion.matches;
       if (c.fresh) c.fresh = false;
       const meter = search.done ? '' : `<span class="m-meter" style="--p:${Math.min(1, c.count / perCell).toFixed(3)}"></span>`;
@@ -2963,18 +3041,58 @@ function renderBoard() {
   if (changed && focusKey) el.matrix.querySelector(`.m-cell[data-key="${CSS.escape(focusKey)}"]`)?.focus();
 }
 
-el.matrix.addEventListener('click', e => {
-  const btn = e.target.closest('.m-cell[data-key]');
-  if (!btn || btn.disabled) return;
-  const [o, d] = btn.dataset.key.split('>');
-  view.filter = view.filter?.o === o && view.filter?.d === d ? null : { o, d };
-  view.limit = LIST_STEP;
-  renderAll();
-  if (!view.filter) return;
-  // Focus leaves the matrix, so live re-renders do not pull the page back to the table.
-  (el.resultList.querySelector('.flight-main') || el.filterChip).focus({ preventScroll: true });
-  el.results.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
-});
+// One way: the days are the columns. Return: outbound days are the rows, return days the columns.
+function renderDates() {
+  const { deps, rets } = search?.dateAxis || { deps: [], rets: [] };
+  el.dates.hidden = deps.length * Math.max(1, rets.length) < 2 || (search.done && !search.dates.size);
+  if (el.dates.hidden) return;
+
+  const focusKey = document.activeElement?.closest?.('#date-matrix .m-cell')?.dataset.key;
+  const best = bestPrice();
+  const dayHead = iso => {
+    const [day, ...date] = isoDay(iso).split(' ');
+    return `<span class="m-code">${date.join(' ')}</span><span class="m-city">${day}</span>`;
+  };
+  const cellHtml = (dep, ret) => {
+    if (ret && ret < dep) return '<td></td>';
+    const key = dateKey(dep, ret);
+    const price = search.dates.get(key);
+    const finished = search.done && !search.stopped;
+    const state = price != null ? (price === best ? 'best' : 'found') : finished ? 'none' : search.done ? 'idle' : 'wait';
+    const label = price != null ? money(price) : finished ? 'geen' : search.done ? '—' : '···';
+    const desc = price != null ? `vanaf ${money(price)}` : finished ? 'geen vluchten' : search.done ? 'niet gezocht' : 'wordt gezocht';
+    // A combination needs both one-way tickets, so its full list is only known at the end.
+    const off = price == null || (search.mode === 'combi' && !search.done);
+    return `<td><button type="button" class="m-cell" data-key="${key}" data-state="${state}" aria-pressed="${isFilter('dates', key)}" ${off ? 'disabled' : ''} aria-label="Heen ${isoDay(dep)}${ret ? `, terug ${isoDay(ret)}` : ''}: ${desc}"><span class="m-price">${label}</span></button></td>`;
+  };
+
+  const columns = rets.length ? rets : deps;
+  const head = `<thead><tr><th scope="col" class="m-corner">${rets.length ? 'Heen / terug' : 'Heen'}</th>${columns.map(d => `<th scope="col">${dayHead(d)}</th>`).join('')}</tr></thead>`;
+  const rows = rets.length
+    ? deps.map(dep => `<tr><th scope="row">${dayHead(dep)}</th>${rets.map(ret => cellHtml(dep, ret)).join('')}</tr>`).join('')
+    : `<tr><th scope="row">Laagste prijs</th>${deps.map(dep => cellHtml(dep)).join('')}</tr>`;
+
+  const changed = setHtml(el.dateMatrix, `${head}<tbody>${rows}</tbody>`);
+  if (changed && focusKey) el.dateMatrix.querySelector(`.m-cell[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+}
+
+const isFilter = (type, key) => view.filter?.type === type && view.filter.key === key;
+const filterKey = (type, it) => type === 'dates' ? itemDates(it) : cellKey(it.origin, it.dest_out);
+
+for (const [table, type] of [[el.matrix, 'route'], [el.dateMatrix, 'dates']]) {
+  table.addEventListener('click', e => {
+    const btn = e.target.closest('.m-cell[data-key]');
+    if (!btn || btn.disabled) return;
+    const { key } = btn.dataset;
+    view.filter = isFilter(type, key) ? null : { type, key };
+    view.limit = LIST_STEP;
+    renderAll();
+    if (!view.filter) return;
+    // Focus leaves the table, so live re-renders do not pull the page back to it.
+    (el.resultList.querySelector('.flight-main') || el.filterChip).focus({ preventScroll: true });
+    el.results.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+}
 
 el.filterChip.addEventListener('click', () => {
   view.filter = null;
@@ -3001,7 +3119,7 @@ function listItems() {
   let items = search.mode === 'combi'
     ? search.combos.slice()
     : search.flights.filter(f => f.price != null);
-  if (view.filter) items = items.filter(i => i.origin === view.filter.o && i.dest_out === view.filter.d);
+  if (view.filter) items = items.filter(it => filterKey(view.filter.type, it) === view.filter.key);
 
   const price = itemPrice;
   const dur = it => search.mode === 'combi'
@@ -3156,7 +3274,13 @@ function renderResults() {
     : `${items.length} ${noun(items.length)} tot nu toe, zoekt verder…`;
 
   el.filterChip.hidden = !view.filter;
-  if (view.filter) el.filterChip.innerHTML = `${esc(view.filter.o)} ${icon('arrow', 'icon icon-sm')} ${esc(view.filter.d)} ${icon('x', 'icon icon-sm')}<span class="vh">filter wissen</span>`;
+  if (view.filter) {
+    const [from, to] = view.filter.key.split('>');
+    const label = view.filter.type === 'route'
+      ? `${esc(from)} ${icon('arrow', 'icon icon-sm')} ${esc(to)}`
+      : `${isoDay(from)}${to ? ` – ${isoDay(to)}` : ''}`;
+    el.filterChip.innerHTML = `${label} ${icon('x', 'icon icon-sm')}<span class="vh">filter wissen</span>`;
+  }
 
   if (!items.length) {
     setHtml(el.resultList, search.done ? emptyState() : `<li class="empty"><p class="status">Nog geen vluchten binnen. De eerste resultaten verschijnen hier zodra een route klaar is.</p></li>`);
@@ -3186,7 +3310,7 @@ function emptyState() {
   if (!flexDep() && !flexRet()) tips.push('Zet de heen- of terugdatum op ± 1 of ± 2 dagen flexibel.');
   if (active('dest').length < 3) tips.push('Neem meer luchthavens rond je bestemming mee.');
   tips.push('Controleer of er op deze data gevlogen wordt.');
-  if (view.filter) return `<li class="empty"><h3>Geen vluchten op deze route</h3><p class="status">Wis het filter om alle routes te zien.</p></li>`;
+  if (view.filter) return `<li class="empty"><h3>Geen vluchten met dit filter</h3><p class="status">Wis het filter om alle vluchten te zien.</p></li>`;
   return `<li class="empty"><h3>Geen vluchten gevonden</h3><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul></li>`;
 }
 
@@ -3279,6 +3403,10 @@ async function restore(entry) {
   }
 
   await Promise.all([lookup('dest'), lookup('origin')]);
+  await Promise.all([
+    addMissing('dest', [...(entry.dest_codes || []), ...(entry.return_from || [])]),
+    addMissing('origin', [...(entry.origins || []), ...(entry.return_to || [])]),
+  ]);
 
   const offExcept = (kind, codes) => new Set(Object.keys(groups[kind].airports).filter(c => !codes.includes(c)));
   if (entry.dest_codes) groups.dest.off = offExcept('dest', entry.dest_codes);
@@ -3298,13 +3426,96 @@ async function restore(entry) {
   (badDate || el.searchBtn).focus();
 }
 
+// ── Share a search by link ────────────────
+
+// The link holds the airports, not the home postcode: that stays in the sender's browser.
+function shareQuery(body) {
+  const params = {
+    naar: body.destination,
+    code: body.dest_pick?.code,
+    heen: body.depart,
+    terug: body.return_date,
+    vanaf: body.origins.join('.'),
+    bij: body.dest_codes.join('.'),
+    flex: body.flex_depart || body.flex_return ? `${body.flex_depart}.${body.flex_return}` : '',
+    reizigers: body.adults > 1 ? body.adults : '',
+    stops: body.max_stops ?? 'alle',
+    klasse: body.seat === 'economy' ? '' : body.seat,
+    combi: body.combi ? 1 : '',
+    terugvan: body.return_from?.join('.'),
+    terugnaar: body.return_to?.join('.'),
+    max: `${body.max_origin}.${body.max_dest}`,
+  };
+  return new URLSearchParams(Object.entries(params).filter(([, value]) => value != null && value !== ''));
+}
+
+function sharedEntry() {
+  const q = new URLSearchParams(location.search);
+  const isDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !isNaN(new Date(value));
+  if (!q.get('naar') || !isDate(q.get('heen'))) return null;
+
+  const codes = name => {
+    const list = (q.get(name) || '').split('.').filter(code => /^[A-Z0-9]{3}$/.test(code));
+    return list.length ? list : null;
+  };
+  const numbers = name => (q.get(name) || '').split('.').map(n => Math.max(0, parseInt(n, 10) || 0));
+  const [flexDepart = 0, flexReturn = 0] = numbers('flex');
+  const [maxOrigin, maxDest] = numbers('max');
+  const [pick] = codes('code') || [];
+  return {
+    destination: q.get('naar'),
+    dest_pick: pick ? { label: q.get('naar'), code: pick } : null,
+    depart: q.get('heen'),
+    return_date: isDate(q.get('terug')) ? q.get('terug') : null,
+    origins: codes('vanaf'),
+    dest_codes: codes('bij'),
+    flex_depart: Math.min(3, flexDepart),
+    flex_return: Math.min(3, flexReturn),
+    adults: numbers('reizigers')[0] || 1,
+    max_stops: q.get('stops') === 'alle' ? null : numbers('stops')[0],
+    seat: q.get('klasse') in SEAT_LABELS ? q.get('klasse') : 'economy',
+    combi: q.get('combi') === '1',
+    return_from: codes('terugvan'),
+    return_to: codes('terugnaar'),
+    max_origin: maxOrigin,
+    max_dest: maxDest,
+    home: el.originInput.value,
+  };
+}
+
+// Airports from a shared link that are not near this home or destination join the list like added airports.
+async function addMissing(kind, codes) {
+  const g = groups[kind];
+  const ref = kind === 'dest' ? el.destInput.value.trim() : homeRef();
+  await Promise.all([...new Set(codes)].filter(code => !(code in g.airports)).map(async code => {
+    const res = await fetch(`/airport-search?q=${code}&ref=${encodeURIComponent(ref)}`).catch(() => null);
+    const found = (await res?.json().catch(() => null))?.airports?.find(a => a.code === code);
+    if (!found) return;
+    g.extra[code] = found.km ? `${found.city} (${found.km}km)` : found.city;
+    g.airports = { ...g.airports, [code]: g.extra[code] };
+  }));
+}
+
+el.shareBtn.addEventListener('click', async () => {
+  const url = location.href;
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    navigator.share({ title: `Vluchten naar ${search.label}`, url }).catch(() => {});
+    return;
+  }
+  const copied = await navigator.clipboard?.writeText(url).then(() => true, () => false);
+  el.shareLabel.textContent = copied ? 'Link gekopieerd' : 'Kopieer de link uit de adresbalk';
+  setTimeout(() => { el.shareLabel.textContent = 'Deel deze zoekopdracht'; }, 2500);
+});
+
 // ── Init ──────────────────────────────────
 
 el.originInput.value = localStorage.getItem(HOME_KEY) || HOME_DEFAULT;
 setAdults(1);
 renderHistory();
 update();
-lookup('origin');
+const shared = sharedEntry();
+if (shared) restore(shared).then(() => { if (!checkDates(true)) el.form.requestSubmit(); });
+else lookup('origin');
 </script>
 </body>
 </html>

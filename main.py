@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import heapq
 import json
 import time
 import uuid
@@ -97,6 +98,17 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="Flight Finder", lifespan=_lifespan)
 templates = Jinja2Templates(directory="templates")
+
+
+class VersionedStaticFiles(StaticFiles):
+    # Files under a version folder never change, so browsers keep them for a year.
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+app.mount("/static/v1", VersionedStaticFiles(directory="static/v1"), name="static-v1")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
@@ -107,7 +119,7 @@ async def index(request: Request):
     # Link previews need an absolute image URL; behind nginx the scheme comes from X-Forwarded-Proto.
     scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
     base_url = f"{scheme}://{request.headers.get('host', request.url.netloc)}"
-    return templates.TemplateResponse("index.html", {"request": request, "base_url": base_url})
+    return templates.TemplateResponse(request, "index.html", {"base_url": base_url})
 
 
 # ── API: Airport Discovery ───────────────────────────────
@@ -437,7 +449,24 @@ async def _search_combi(task, origins, dests, date_shifts, query, return_from=No
 
     outbound_best = {}
     return_best = {}
+    combos = []
+    live = {"top": [], "cells": {}, "dates": {}}
     searched_count = 0
+
+    def add_leg(direction, frm, to, date, best) -> list[dict]:
+        # Only the combinations with this new leg; rebuilding all of them after every answer blocks the server.
+        leg = {(frm, to, date): best}
+        if direction == "out":
+            outbound_best.update(leg)
+            shifts = [s for s in date_shifts if s[0] == date]
+            return build_combos(leg, return_best, [frm], [to], shifts, ret_froms, return_to)
+
+        return_best.update(leg)
+        shifts = [s for s in date_shifts if s[1] == date]
+        if return_to:
+            return build_combos(outbound_best, leg, origins, dests, shifts, [frm], [to])
+        return build_combos(outbound_best, leg, [to], dests, shifts, [frm])
+
     lock = asyncio.Lock()
 
     async def search_one(direction, frm, to, date):
@@ -446,13 +475,13 @@ async def _search_combi(task, origins, dests, date_shifts, query, return_from=No
 
         async with lock:
             searched_count += 1
-            if result and result["flights"]:
-                priced = [f for f in result["flights"] if f.get("price") is not None]
-                if priced:
-                    best = min(priced, key=lambda f: f["price"])
-                    (outbound_best if direction == "out" else return_best)[(frm, to, date)] = best
-                    task["hits"] += 1
-                    _update_interim_cheapest(task, outbound_best, return_best, origins, dests, date_shifts, return_from, return_to)
+            changes = {}
+            priced = [f for f in result["flights"] if f.get("price") is not None]
+            if priced:
+                task["hits"] += 1
+                new = add_leg(direction, frm, to, date, min(priced, key=lambda f: f["price"]))
+                combos.extend(new)
+                changes = _merge_live(task, live, new)
 
             task["searched"] = searched_count
             task["progress"] = searched_count / len(all_searches)
@@ -466,15 +495,11 @@ async def _search_combi(task, origins, dests, date_shifts, query, return_from=No
                 "hits": task["hits"], "current_route": f"{phase}: {frm} → {to}",
                 "flights_found": 0, "cheapest": task.get("interim_cheapest"),
             }
-            ic = task.get("interim_combos")
-            if ic:
-                evt["new_combos"] = ic
-                evt["cell_best"] = task["interim_cells"]
-            await eq.put({"type": "progress", "data": evt})
+            await eq.put({"type": "progress", "data": {**evt, **changes}})
 
     await asyncio.gather(*(search_one(d, f, t, dt) for d, f, t, dt in all_searches))
 
-    combos = build_combos(outbound_best, return_best, origins, dests, date_shifts, return_from, return_to)
+    combos.sort(key=lambda c: c["total_price"])
     task["results"] = _shown(combos)
     task["cheapest"] = combos[0] if combos else None
     task["total_found"] = len(combos)
@@ -491,37 +516,52 @@ async def _search_combi(task, origins, dests, date_shifts, query, return_from=No
         "misses": task["total"] - task["hits"],
         "results": serialized_results,
         "cheapest": serialized_cheapest,
+        "date_best": live["dates"],
         "dest_airports": task["dest_airports"],
         "origin_airports": task["origin_airports"],
     }})
 
 
-def _shown(items: list[dict], top: int = 50, per_route: int = 5) -> list[dict]:
-    # The cheapest overall plus the cheapest per route, so every price in the matrix has rows to filter to.
+def _combo_dates(c: dict) -> str:
+    return f"{c['outbound']['depart_date']}>{c['return']['depart_date']}"
+
+
+def _shown(items: list[dict], top: int = 50, per_group: int = 5) -> list[dict]:
+    # The cheapest overall plus the cheapest per route and per date, so every price in both tables has rows to filter to.
     shown, counts = [], {}
     for i, item in enumerate(items):
-        route = (item["origin"], item["dest_out"])
-        counts[route] = counts.get(route, 0) + 1
-        if i < top or counts[route] <= per_route:
+        groups = [(item["origin"], item["dest_out"])]
+        if "outbound" in item:
+            groups.append(_combo_dates(item))
+        for group in groups:
+            counts[group] = counts.get(group, 0) + 1
+        if i < top or any(counts[group] <= per_group for group in groups):
             shown.append(item)
     return shown
 
 
-def _update_interim_cheapest(task, outbound_best, return_best, origins, dests, date_shifts, return_from=None, return_to=None):
-    all_combos = build_combos(outbound_best, return_best, origins, dests, date_shifts, return_from, return_to)
-    if not all_combos:
-        return
-    best = all_combos[0]
-    task["interim_cheapest"] = {
-        "price": f"\u20AC{best['total_price']:.0f}",
-        "route": f"{best['origin']} → {best['dest_out']}, terug {best['dest_return']} → {best['return_to']}",
-        "name": f"{best['outbound']['name']} / {best['return']['name']}",
-    }
-    task["interim_combos"] = [_serialize_combo(c) for c in all_combos[:15]]
-    cells = {}
-    for c in all_combos:
-        cells.setdefault(f"{c['origin']}>{c['dest_out']}", c["total_price"])
-    task["interim_cells"] = cells
+def _merge_live(task: dict, live: dict, new: list[dict]) -> dict:
+    # Returns only what changed, so a long search does not resend the whole list with every answer.
+    changes = {"cell_best": {}, "date_best": {}}
+    for c in new:
+        for kind, best, key in (
+            ("cell_best", live["cells"], f"{c['origin']}>{c['dest_out']}"),
+            ("date_best", live["dates"], _combo_dates(c)),
+        ):
+            if c["total_price"] < best.get(key, float("inf")):
+                best[key] = changes[kind][key] = c["total_price"]
+
+    top = heapq.nsmallest(15, live["top"] + new, key=lambda c: c["total_price"])
+    if top != live["top"]:
+        live["top"] = top
+        changes["new_combos"] = [_serialize_combo(c) for c in top]
+        best = top[0]
+        task["interim_cheapest"] = changes["cheapest"] = {
+            "price": f"\u20AC{best['total_price']:.0f}",
+            "route": f"{best['origin']} → {best['dest_out']}, terug {best['dest_return']} → {best['return_to']}",
+            "name": f"{best['outbound']['name']} / {best['return']['name']}",
+        }
+    return changes
 
 
 # ── API: Progress SSE ────────────────────────────────────

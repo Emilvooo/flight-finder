@@ -19,8 +19,7 @@ from math import asin, cos, radians, sin, sqrt
 
 import airportsdata
 from airports.airport_data import get_airport_by_iata as _get_ap
-from fast_flights import FlightData, Passengers, create_filter
-from fast_flights.schema import Flight, Result
+from fast_flights import FlightQuery, Passengers, Query, create_query
 from primp import Client
 from selectolax.lexbor import LexborHTMLParser
 from rich import box
@@ -323,7 +322,7 @@ def make_client() -> Client:
     return Client(impersonate=IMPERSONATE, verify=False)
 
 
-def parse_response(r) -> Result:
+def parse_response(r) -> list[dict]:
     """Parse Google Flights HTML, handling both full and simplified page layouts."""
     parser = LexborHTMLParser(r.text)
     flights = []
@@ -395,30 +394,24 @@ def parse_response(r) -> Result:
                         if m:
                             duration = m.group(1)
 
-            time_ahead = _text(item.css_first("span.bOzv6"))
-            delay = _text(item.css_first(".GsCCve")) or None
-
             try:
                 stops_fmt = 0 if stops_text == "Nonstop" else int(stops_text.split(" ", 1)[0])
             except (ValueError, AttributeError):
                 stops_fmt = "Unknown"
 
-            flights.append(Flight(
-                is_best=is_best,
-                name=name,
-                departure=" ".join(departure.split()),
-                arrival=" ".join(arrival.split()),
-                arrival_time_ahead=time_ahead,
-                duration=duration,
-                stops=stops_fmt,
-                delay=delay,
-                price=price,
-            ))
+            flights.append({
+                "is_best": is_best,
+                "name": name,
+                "departure": " ".join(departure.split()),
+                "arrival": " ".join(arrival.split()),
+                "duration": duration,
+                "stops": stops_fmt,
+                "price_raw": price,
+            })
 
-    current_price = _text(parser.css_first("span.gOatQ"))
     if not flights:
         raise RuntimeError("No flights found")
-    return Result(current_price=current_price, flights=flights)
+    return flights
 
 
 def _text(node) -> str:
@@ -426,9 +419,9 @@ def _text(node) -> str:
 
 
 # One attempt by default: a page without flights stays empty on a retry, so retrying only adds delay.
-def fetch_flights(filter_obj, currency: str = "", max_retries: int = 1, client: Client | None = None):
+def fetch_flights(query: Query, currency: str = "", max_retries: int = 1, client: Client | None = None) -> list[dict]:
     params = {
-        "tfs": filter_obj.as_b64().decode("utf-8"),
+        "tfs": query.to_str(),
         "hl": "en",
         "tfu": "EgQIABABIgA",
         "curr": currency,
@@ -501,9 +494,8 @@ def format_day(date_str: str) -> str:
     return f"{days_nl[dt.weekday()]} {dt.day} {months_nl[dt.month - 1]}"
 
 
-def build_google_flights_url(filter_obj) -> str:
-    b64 = filter_obj.as_b64().decode("utf-8")
-    return f"https://www.google.com/travel/flights?tfs={b64}&hl=nl"
+def build_google_flights_url(query: Query) -> str:
+    return f"https://www.google.com/travel/flights?tfs={query.to_str()}&hl=nl"
 
 
 def search_route(
@@ -516,62 +508,38 @@ def search_route(
     dest_return: str | None = None,
     client: Client | None = None,
     max_stops: int | None = None,
-) -> dict | None:
+) -> dict:
     if dest_return is None:
         dest_return = dest_out
     try:
-        flight_data = [
-            FlightData(date=depart, from_airport=origin, to_airport=dest_out)
-        ]
-        trip = "one-way"
-
+        legs = [FlightQuery(date=depart, from_airport=origin, to_airport=dest_out)]
         if return_date:
-            flight_data.append(
-                FlightData(
-                    date=return_date, from_airport=dest_return, to_airport=origin
-                )
-            )
-            trip = "round-trip"
+            legs.append(FlightQuery(date=return_date, from_airport=dest_return, to_airport=origin))
 
-        filt = create_filter(
-            flight_data=flight_data,
-            trip=trip,
+        query = create_query(
+            flights=legs,
+            trip="round-trip" if return_date else "one-way",
             seat=seat,  # type: ignore[arg-type]
             passengers=passengers,
             max_stops=max_stops,
         )
+        url = build_google_flights_url(query)
 
-        url = build_google_flights_url(filt)
-        result = fetch_flights(filt, client=client)
-
-        flights = []
-        for f in getattr(result, "flights", []):
-            stops_raw = getattr(f, "stops", "?")
-            if max_stops is not None and not _stops_within(stops_raw, max_stops):
-                continue
-            price = parse_price(getattr(f, "price", None))
-            flights.append(
-                {
-                    "origin": origin,
-                    "dest_out": dest_out,
-                    "dest_return": dest_return,
-                    "price": price,
-                    "price_raw": getattr(f, "price", "?"),
-                    "name": getattr(f, "name", "?"),
-                    "departure": getattr(f, "departure", "?"),
-                    "arrival": getattr(f, "arrival", "?"),
-                    "duration": getattr(f, "duration", "?"),
-                    "stops": stops_raw,
-                    "is_best": getattr(f, "is_best", False),
-                    "url": url,
-                    "depart_date": depart,
-                    "return_date": return_date,
-                }
-            )
-        return {
-            "flights": flights,
-            "current_price": getattr(result, "current_price", None),
-        }
+        flights = [
+            {
+                **f,
+                "origin": origin,
+                "dest_out": dest_out,
+                "dest_return": dest_return,
+                "price": parse_price(f["price_raw"]),
+                "url": url,
+                "depart_date": depart,
+                "return_date": return_date,
+            }
+            for f in fetch_flights(query, client=client)
+            if max_stops is None or _stops_within(f["stops"], max_stops)
+        ]
+        return {"flights": flights}
     except RuntimeError:
         return {"flights": [], "error": "no flights"}
     except Exception as e:
@@ -733,7 +701,7 @@ def run_search(
     console.print(
         Panel(
             f"[bold]{total}[/] zoekopdrachten ({len(route_combos)} routes × {len(date_shifts)} datum{'s' if len(date_shifts) > 1 else ''})\n"
-            f"Periode: [bold]{trip_label}[/]{flex_label}  |  {'Retour' if return_date else 'Enkel'}  |  {passengers._data[0]} volwassene(n)",
+            f"Periode: [bold]{trip_label}[/]{flex_label}  |  {'Retour' if return_date else 'Enkel'}  |  {passengers.adults} volwassene(n)",
             title="Zoeken",
             border_style="cyan",
         )
@@ -806,7 +774,7 @@ def _run_combi_search(origins, destinations, depart, return_date, passengers, se
         Panel(
             f"[bold magenta]Combi (2x enkel)[/]  |  [bold]{total}[/] zoekopdrachten "
             f"({n_out} heen + {n_ret} terug)\n"
-            f"Periode: [bold]{trip_label}[/]  |  {passengers._data[0]} volwassene(n)",
+            f"Periode: [bold]{trip_label}[/]  |  {passengers.adults} volwassene(n)",
             title="Zoeken",
             border_style="cyan",
         )

@@ -10,11 +10,12 @@ Flight Finder zoekt de goedkoopste vlucht door alle zinnige combinaties tegelijk
 - Combi-reis: twee losse enkele reizen, bijvoorbeeld terug vanaf een andere luchthaven of landen op een ander vliegveld bij huis.
 - Live voortgang: de eerste resultaten verschijnen al tijdens het zoeken, en je kunt de zoekopdracht stoppen.
 - Een prijstabel per datum en de terugvluchten van die dag.
+- Een zoekopdracht delen met een link. Je postcode staat er niet in.
 - Je thuislocatie en recente zoekopdrachten blijven in je browser bewaard.
 
 ## Starten
 
-Je hebt Python 3.9 of nieuwer nodig.
+Je hebt Python 3.12 nodig, net als in de Docker-image.
 
 ```sh
 pip install -r requirements.txt

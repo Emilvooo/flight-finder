@@ -24,6 +24,8 @@ Google Flights searches one origin at a time. Flight Finder sweeps many origin a
 - Route results are cached for ten minutes, so repeating or adjusting a search is near-instant. Closing the progress stream (Stoppen, a new search, a closed tab) cancels the remaining queries.
 - Results link out to Google Flights; there is no booking in the app.
 - Recent searches are stored in localStorage and restored with one click.
+- The address bar holds the current search. Opening such a link fills the form and starts the search. It lists airports, never the sender's home postcode.
+- If the progress stream drops (a phone that sleeps), the page starts the same search again once; cached routes return at once.
 
 ## Capabilities and Constraints
 
