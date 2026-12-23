@@ -1057,7 +1057,14 @@ select.control {
   text-align: right;
   font-weight: 500;
 }
-.matrix thead th:first-child { text-align: left; border-top-left-radius: calc(var(--r-sign) - 1px); }
+.matrix thead th:first-child {
+  text-align: left;
+  border-top-left-radius: calc(var(--r-sign) - 1px);
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  box-shadow: 1px 0 0 var(--on-blue-rule);
+}
 .matrix thead th:last-child { border-top-right-radius: calc(var(--r-sign) - 1px); }
 .matrix thead th + th { border-left: 1px solid var(--on-blue-rule); }
 
@@ -1086,6 +1093,7 @@ tbody .m-city { color: var(--ink-3); }
   left: 0;
   z-index: 1;
   background: var(--page);
+  box-shadow: 1px 0 0 var(--rule-2);
   font-weight: 500;
   min-width: 9.5rem;
 }
@@ -1424,14 +1432,15 @@ tbody .m-city { color: var(--ink-3); }
   .sign, .page { padding: 16px 14px 14px; }
   .sign-title { font-size: 1.625rem; }
   .row-2 { grid-template-columns: 1fr; }
-  .seg span { padding: 9px 11px; }
+  .seg span { padding: 11px; }
   .flex-rows { gap: 10px; }
   .flex-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .flex-row .seg { flex-wrap: nowrap; }
   .flex-row .seg span { padding-inline: 4px; }
   .btn-go { font-size: 1.5rem; padding: 16px 18px; }
   .sign-input--home { padding-block: 12px; }
-  .post-add-open, .tag-go, .tag-x, .btn-stop { min-height: 44px; }
+  .post-add-open, .tag-go, .tag-x, .btn-stop, .btn-again, .chip, .sign-link { min-height: 44px; }
+  .post-add-cancel { width: 44px; }
   .progress { flex-wrap: wrap; gap: 8px 14px; }
   .progress-track { flex-basis: 100%; }
   .progress-text { flex: 1; }
@@ -1730,7 +1739,7 @@ tbody .m-city { color: var(--ink-3); }
         <button type="submit" form="search-form" class="btn-again">Opnieuw zoeken</button>
       </div>
       <div class="progress" id="progress" hidden>
-        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-track" id="progress-track" role="progressbar" aria-label="Voortgang van het zoeken" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="progress-fill"></div></div>
         <span class="progress-text" id="progress-text"></span>
         <button type="button" class="btn-stop" id="stop-btn">Stoppen</button>
       </div>
@@ -1804,6 +1813,7 @@ const el = {
   status: $('#status'),
   alert: $('#alert'),
   progress: $('#progress'),
+  progressTrack: $('#progress-track'),
   progressFill: $('#progress-fill'),
   progressText: $('#progress-text'),
   stopBtn: $('#stop-btn'),
@@ -2915,6 +2925,7 @@ function renderBoard() {
   if (search && !search.done) {
     const pct = search.total ? Math.min(100, (search.searched / search.total) * 100) : 0;
     el.progressFill.style.setProperty('--p', (pct / 100).toFixed(3));
+    el.progressTrack.setAttribute('aria-valuenow', Math.round(pct));
     el.progress.toggleAttribute('data-idle', !search.searched);
     el.progressText.textContent = `${search.searched} van ${search.total}${etaLabel()}`;
   }
